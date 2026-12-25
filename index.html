@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4f5a12">
+<title>Round Up: Free Score Keeper for Card Games</title>
+<meta name="author" content="Astrobytes">
+<meta name="description" content="One scorekeeper for every game you play in rounds, like Golf, Skyjo, Five Crowns, Uno and Flip 7. Everyone adds points on their own phone.">
+<link rel="canonical" href="https://astro-bytes.github.io/round-up/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Round Up", "url": "https://astro-bytes.github.io/round-up/", "description": "One scorekeeper for every game you play in rounds, like Golf, Skyjo, Five Crowns, Uno and Flip 7. Everyone adds points on their own phone.", "applicationCategory": "GameApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "Astrobytes"}}</script>
+<meta property="og:url" content="https://astro-bytes.github.io/round-up/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Round Up">
+<meta property="og:title" content="Round Up">
+<meta property="og:description" content="One scorekeeper for every game you play in rounds, like Golf, Skyjo, Five Crowns, Uno and Flip 7. Everyone adds points on their own phone.">
+<meta property="og:image" content="https://astro-bytes.github.io/round-up/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Two cards, a 7 and a 5, adding up to 12 beside the words Round Up">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Round Up">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--main:#4f5a12;--deep:#353d08;--gold:#ffe05c;--ink:#22280a;--soft:#e9eebf}
+.stats{margin-bottom:8px}
+.stats.one{grid-template-columns:1fr;margin-top:12px}
+.stats span{line-height:1.2}
+.keys{margin:0 0 8px}
+.keys button{min-height:48px}
+.go{font-size:20px;min-height:56px;border-radius:18px}
+.tick{background:var(--deep);color:#fff;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700}
+.tick::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid currentColor;flex:none}
+.tick[aria-pressed=true]{color:var(--ink);box-shadow:none}
+.tick[aria-pressed=true]::before{background:var(--ink);box-shadow:inset 0 0 0 4px var(--gold)}
+#title,#rulesBody{overflow-wrap:anywhere}
+#deal{background:var(--deep);border-radius:14px;padding:8px 12px;text-align:center;font-weight:700;margin:0 0 8px}
+.sent,#sitOut,#news,#ask{background:var(--deep);border-radius:20px;padding:14px;text-align:center;margin-bottom:8px;min-height:0;font-weight:400}
+.sent h2,#news h2,#ask h2{margin:0 0 2px;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.sent p,#sitOut p,#news p{margin:0;overflow-wrap:anywhere;color:var(--soft)}
+#ask .who2{margin-top:10px}
+#winner{text-align:center;margin:14px 0}
+#winner h2{margin:0 0 4px;font-size:44px;line-height:1.05;font-weight:900;overflow-wrap:anywhere}
+#winner p{margin:0}
+.ladder li{background:var(--deep);border-radius:14px;padding:10px 12px}
+.ladder .lead{background:var(--gold)}
+.rate{height:7px;border-radius:4px;background:#ffffff26;margin-top:8px;overflow:hidden}
+.rate i{display:block;height:100%;background:var(--gold)}
+.ladder .lead .rate{background:#00000022}.ladder .lead .rate i{background:var(--ink)}
+#next{margin-top:8px}
+#endButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#again{grid-column:1/-1;min-height:56px;font-size:20px}
+#change,#save{background:var(--deep);color:#fff;font-weight:700;margin:0}
+#change[hidden]~#save,#save:only-child{grid-column:1/-1}
+#openPick{justify-content:space-between;text-align:left}
+#openPick::after{content:"+";font-size:24px;line-height:1;margin-left:10px}
+.who2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.who2 button{overflow-wrap:anywhere;line-height:1.2;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.who2 button:not(:has(span)){justify-content:center;text-align:center}
+.who2 b{font-size:20px;flex:none}
+#fixForm .ask{font-weight:700;margin:20px 0 8px}
+.hint{margin:8px 0}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.game{background:var(--deep);color:#fff;min-height:66px;border-radius:16px;text-align:left;padding:8px 14px;line-height:1.25}
+.game b,.game small{display:block}.game b{font-size:18px}.game small{font-size:14px;color:var(--soft);font-weight:400}
+#otherGame{margin-top:8px;display:flex;align-items:center;justify-content:space-between;width:100%}
+#otherGame::after{content:"+";font-size:24px;font-weight:400}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button{background:var(--deep);color:#fff;font-size:16px;line-height:1.15;padding:4px;border-radius:12px}
+.seg [aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:none}
+.stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;margin-top:8px}
+.stepper input{text-align:center;font-weight:900;font-size:22px}
+.stepper button{font-size:24px;padding:0}
+#endText{text-align:center;font-size:15px;color:var(--soft);margin:8px 0 0}
+#setup h2{margin:16px 0 6px;font-size:17px;color:#fff}
+.toggle{background:var(--deep);color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;text-align:left;font-weight:400;line-height:1.25;margin-top:8px}
+.toggle small{display:block;font-size:14px;color:var(--soft)}
+.toggle i{width:46px;height:28px;border-radius:14px;background:#ffffff40;position:relative;flex:none}
+.toggle i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+.toggle[aria-checked=true] i{background:var(--gold)}.toggle[aria-checked=true] i::after{left:21px;background:var(--ink)}
+#sheet p{font-size:15px;color:var(--soft);margin:14px 0 0}
+#sheetTable .best .v{color:var(--gold);font-weight:800}
+.roundNo{width:36px;min-height:44px;padding:0;margin:-6px 0;background:var(--deep);color:#fff;border-radius:10px;font-size:15px}
+#sheetTable tr:has(.roundNo){cursor:pointer}
+</style>
+</head>
+<body>
+<div id="offline" hidden><span id="offlineText" role="status"></span><button id="reconnect">Reconnect</button></div>
+<main>
+  <section id="home">
+    <h1>Round Up</h1>
+    <p>Add up any game you play in rounds.</p>
+    <button id="resume" class="gold" hidden>Resume your game</button>
+    <button id="rejoin" class="gold" hidden></button>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="nickname">
+    <form id="joinForm">
+      <label for="joinCode">Game code</label>
+      <div class="row">
+        <input id="joinCode" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <button class="gold">Join game</button>
+      </div>
+    </form>
+    <form id="createForm" class="box">
+      <h2 style="margin-top:0">Or start a new game</h2>
+      <p style="margin:0">You'll be the host and pick what you're playing next. You can play too. The game runs on this phone, so keep this page open.</p>
+      <button style="margin-top:16px">Create game</button>
+    </form>
+    <div class="links"><button class="link openHelp">How to host and play</button><button id="openHistory" class="link" hidden>Past games</button></div>
+    <details class="about">
+      <summary>About Round Up</summary>
+      <div>
+      <p>Round Up is a free score keeper for games you play in rounds, for 2 to 12 players. You play with your own cards, and the app does the adding.</p>
+      <h2>How it works</h2>
+      <ul><li>One person starts a game, and everyone else scans a QR code to join on their own phone. There's no app to install and no account.</li><li>After each round, type in your points. Everyone sees who is ahead.</li><li>Play to a score, for a set number of rounds, or until you feel like stopping.</li></ul>
+      <h2>Games it knows</h2>
+      <ul><li>Lowest score wins: Golf, Skyjo, Five Crowns and Cabo.</li><li>Highest score wins: Rummy 500, Uno, Flip 7 and Nertz.</li><li>Playing something else? Set your own rules.</li></ul>
+      </div>
+    </details>
+    <footer>
+      <a class="coffee" href="https://buymeacoffee.com/astrobytes" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v2.5M12.5 3v2.5"/></svg>Buy me a coffee</a>
+      <p>Made by Astrobytes</p>
+      <p>An unofficial scorekeeper, not affiliated with the makers of any game.</p>
+      <p>&copy; 2026 Astrobytes. All rights reserved.</p>
+      <nav aria-label="Legal"><a href="terms.html">Terms and Conditions</a><a href="privacy.html">Privacy Policy</a></nav>
+    </footer>
+  </section>
+
+  <section id="history" hidden>
+    <div class="bar"><button id="closeHistory" aria-label="Close past games">✕</button><h1>Past games</h1></div>
+    <div id="pastList"></div>
+    <p style="margin-top:14px;color:var(--soft)">Saved only on this phone, in this browser. Up to 30 games are kept.</p>
+  </section>
+
+  <header id="bar" hidden>
+    <button id="leave" aria-label="Leave game">✕</button>
+    <h1 id="title"></h1>
+    <button id="undo">Undo</button>
+  </header>
+
+  <section id="lobby" hidden>
+    <div id="invite" class="box">
+      <div id="qr"></div>
+      <div><p>To join, scan this or go to <b id="addr"></b></p><div id="code"></div></div>
+    </div>
+    <div class="row"><button id="share">Share invite</button><button id="start" class="gold">Start game</button></div>
+    <p id="setupLine"></p>
+    <button id="openSetup" class="link">Change setup</button>
+    <p id="lobbyWait" style="margin-top:12px">Waiting for the host to start.</p>
+    <button id="openPick" class="link" hidden>Pick a game</button>
+  </section>
+
+  <section id="game" hidden>
+    <p id="deal"></p>
+    <div id="ask" role="status"><h2 id="askTitle"></h2><div id="askPick" class="who2"></div></div>
+    <div id="entry"></div>
+    <div id="sitOut"><p>You're in! You'll play from the next round.</p></div>
+    <div id="news" role="status"><h2 id="newsTitle"></h2><p id="newsText"></p></div>
+    <div id="winner"><h2 id="winnerName"></h2><p id="winnerText"></p></div>
+    <ul id="ladder" class="ladder"></ul>
+    <button id="next" class="gold go">Next round</button>
+    <button id="end" class="link">End the game now</button>
+    <div id="endButtons" class="row"><button id="again" class="gold">Play again</button><button id="change">Change game</button><button id="save">Save scores</button></div>
+  </section>
+
+  <section id="table" hidden>
+    <div class="listHead"><h2 id="listTitle">Players</h2><span id="tally"></span></div>
+    <ol id="players"></ol>
+    <p id="editHint" style="margin-top:10px" hidden>Use the arrows to match where people are sitting.</p>
+
+    <form id="addForm" hidden>
+      <label for="addName">Add someone without a phone</label>
+      <div class="row"><input id="addName" maxlength="16" autocomplete="off" placeholder="Their name"><button>Add</button></div>
+      <p style="margin-top:8px">You'll add points for them on this phone.</p>
+    </form>
+    <button id="done" class="gold" hidden>Done</button>
+    <div class="links">
+      <button id="edit" class="link">Players</button>
+      <button id="openSheet" class="link">Scores</button>
+      <button id="openRules" class="link">Rules</button>
+      <button class="link openHelp">Help</button>
+    </div>
+    <p id="gameCode">Join code <b></b></p>
+  </section>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="helpTitle">How to play</h1></div>
+  <h2>If you're hosting</h2>
+  <ol>
+    <li>Type your name and tap <b>Create game</b>.</li>
+    <li>Pick your game. The usual rules are filled in, and you can change them.</li>
+    <li>Show people the QR code, or share the joining steps below.</li>
+    <li>Tap <b>Players</b> to add people without a phone.</li>
+    <li>Tap <b>Start game</b>.</li>
+    <li>For anyone without a phone, tap <b>Add</b> next to their name after each round.</li>
+    <li>Want to stop early? Tap <b>End the game now</b> after any round.</li>
+  </ol>
+  <p>The game runs on your phone, so keep this page open and your phone charged. If it closes, open the site again and tap <b>Resume your game</b>.</p>
+  <h2>If you're joining</h2>
+  <ol>
+    <li>Get on the same Wi-Fi as the host.</li>
+    <li>Scan the host's QR code or open their link.</li>
+    <li>Type your name and tap <b>Join game</b>. If your phone asks about local network access, tap <b>Allow</b>.</li>
+  </ol>
+  <button id="shareSteps" class="gold">Share joining steps</button>
+  <h2>Playing</h2>
+  <ol>
+    <li>Play a round of your game with the real cards.</li>
+    <li>Type in your points and tap <b>Add</b>. Use <b>+/−</b> for points below zero.</li>
+    <li>When everyone is in, you see who's ahead. Anyone can tap <b>Next round</b>.</li>
+    <li>Made a mistake? Tap <b>Undo</b>. For an older round, open <b>Scores</b> and tap the round.</li>
+  </ol>
+  <p>Once you're in a game, tap <b>Rules</b> for a quick guide to the setup your host picked.</p>
+</dialog>
+<dialog id="rules" aria-labelledby="rulesTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="rulesTitle">Rules</h1></div>
+  <div id="rulesBody"></div>
+</dialog>
+<dialog id="setup" aria-labelledby="setupTitle">
+  <div class="bar"><button aria-label="Close without saving">✕</button><h1 id="setupTitle">Setup</h1></div>
+  <form id="setupForm">
+    <div id="nameRow"><label for="gameName">Game name</label><input id="gameName" maxlength="18" autocomplete="off"></div>
+    <div id="winRow"><h2>Who wins</h2><div id="winPick" class="seg"></div></div>
+    <h2>The game ends</h2>
+    <div id="endPick" class="seg"></div>
+    <div id="limitRow" class="stepper"><button type="button" id="limitLess" aria-label="10 fewer points">−</button><input id="limit" aria-label="End score" inputmode="numeric" maxlength="4" autocomplete="off"><button type="button" id="limitMore" aria-label="10 more points">+</button></div>
+    <div id="roundsRow" class="stepper"><button type="button" id="roundsLess" aria-label="One fewer round">−</button><input id="rounds" aria-label="Number of rounds" inputmode="numeric" maxlength="2" autocomplete="off"><button type="button" id="roundsMore" aria-label="One more round">+</button></div>
+    <p id="endText"></p>
+    <div id="callRow"><h2>A wrong Cabo call</h2><div id="callPick" class="seg"></div></div>
+    <h2 id="houseTitle">House rules</h2>
+    <p id="unoText" style="margin:0"></p>
+    <div id="house"></div>
+    <button class="gold" style="margin-top:14px">Use this setup</button>
+  </form>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="sheetTitle">Scores</h1></div>
+  <table id="sheetTable"></table>
+  <p>Gold is the best score that round. Tap a round to fix a score.</p>
+
+</dialog>
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="pickerTitle">Pick a game</h1></div>
+  <div id="games" class="games"></div>
+  <button id="otherGame" class="game"><span><b>Any other game</b><small>Set your own rules</small></span></button>
+</dialog>
+<dialog id="helper" aria-labelledby="helperTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="helperTitle"></h1></div>
+  <div id="helperForm" style="margin-top:8px"></div>
+  <button id="helperUndo" class="link">Undo their points</button>
+</dialog>
+<dialog id="fix" aria-labelledby="fixTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="fixTitle"></h1></div>
+  <div id="fixForm"></div>
+</dialog>
+<div id="err" role="alert" hidden></div>
+
+<script src="qrcode.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="game.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
