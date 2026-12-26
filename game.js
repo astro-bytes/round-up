@@ -1,4 +1,4 @@
-const VERSION = '7, Dec 25, 2026';   // set when publishing
+const VERSION = '8, Dec 25, 2026';   // set when publishing
 // Rules and scoring. This runs on the host's phone, which is the only copy of the game that counts.
 const Game = (() => {
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', LEAST = 2, MAX_PLAYERS = 12, BIGGEST = 9999;
@@ -14,6 +14,7 @@ const GAMES = {
   nertz: { name: 'Nertz', low: false, end: 'score', limit: 100, rounds: 5 },
   rack: { name: 'Rack-O', low: false, end: 'score', limit: 500, rounds: 5, bonus: false },
   reign: { name: 'Reign of Dragoness', low: false, end: 'rounds', limit: 15, rounds: 5 },
+  cover: { name: 'Cover Your Assets', low: false, end: 'score', limit: 1000, rounds: 3, cash: true },   // points are thousands of dollars
   other: { name: '', low: true, end: 'score', limit: 100, rounds: 5, double: false },
 };
 
@@ -32,6 +33,7 @@ function cleanRules(o) {
     call: 'call' in base && low && [5, 10].includes(o.call) ? o.call : 0,
     reset: 'reset' in base && low && end === 'score' && o.reset === true,
     bonus: 'bonus' in base && o.bonus === true,   // Bonus Rack-O: extra for a run
+    cash: base.cash === true,
     collect: o.game === 'uno' && !low, places: o.game === 'reign' && !low, hand: !low && ['uno', 'reign'].includes(o.game),   // whoever goes out gets the points left in everyone's hands
   };
 }

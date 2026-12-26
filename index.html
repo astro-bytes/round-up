@@ -39,6 +39,7 @@
 .tick[aria-pressed=true]{color:var(--ink);box-shadow:none}
 .tick[aria-pressed=true]::before{background:var(--ink);box-shadow:inset 0 0 0 4px var(--gold)}
 #title,#rulesBody{overflow-wrap:anywhere}
+.stats .money{font-size:40px;line-height:52px}
 #deal{background:var(--deep);border-radius:14px;padding:8px 12px;text-align:center;font-weight:700;margin:0 0 8px}
 .sent,#sitOut,#news,#ask{background:var(--deep);border-radius:20px;padding:14px;text-align:center;margin-bottom:8px;min-height:0;font-weight:400}
 .sent h2,#news h2,#ask h2{margin:0 0 2px;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
@@ -120,7 +121,7 @@
       <h2>How it works</h2>
       <ul><li>One person starts a game, and everyone else scans a QR code to join on their own phone. There's no app to install and no account.</li><li>After each round, type in your points. Everyone sees who is ahead.</li><li>Play to a score, for a set number of rounds, or until you feel like stopping.</li></ul>
       <h2>Games it knows</h2>
-      <ul><li>Lowest score wins: Golf, Skyjo, Five Crowns and Cabo.</li><li>Highest score wins: Rummy 500, Uno, Flip 7, Nertz, Rack-O and Reign of Dragoness.</li><li>Playing something else? Set your own rules.</li></ul>
+      <ul><li>Lowest score wins: Golf, Skyjo, Five Crowns and Cabo.</li><li>Highest score wins: Rummy 500, Uno, Flip 7, Nertz, Rack-O, Reign of Dragoness and Cover Your Assets.</li><li>Playing something else? Set your own rules.</li></ul>
       </div>
     </details>
     <a class="link more" href="https://astrobytes.me/games/">More games</a>
@@ -237,7 +238,7 @@
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="bar"><button aria-label="Close">✕</button><h1 id="sheetTitle">Scores</h1></div>
   <table id="sheetTable"></table>
-  <p>Gold is the best score that round. Tap a round to fix a score.</p>
+  <p id="sheetNote"></p>
 
 </dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">

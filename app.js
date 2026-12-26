@@ -7,12 +7,15 @@ const APP = {
   lastStep: 'Play your game. After each round, type in your points.',
   describe: o => o ? `${o.name}: ${o.low ? 'lowest' : 'highest'} score wins. ${endsLine(o)}${houseLine(o)}` : 'The host is picking a game.',
 };
-const endsLine = o => o.end === 'score' ? `Ends when someone ${o.reset ? 'passes' : 'reaches'} ${o.limit}.` : o.end === 'rounds' ? `Ends after ${plural(o.rounds, 'round')}.` : 'Ends when you decide.';
+const endsLine = o => o.end === 'score' ? `Ends when someone ${o.reset ? 'passes' : 'reaches'} ${goalText(o)}.` : o.end === 'rounds' ? `Ends after ${plural(o.rounds, 'round')}.` : 'Ends when you decide.';
 const houseLine = o => (o.double ? ' Going out can double your score.' : '') + (o.call ? ` A wrong Cabo call adds ${o.call}.` : '');
 // What someone taps if they're the one who ended the round.
 const CLOSE = { skyjo: ['I ended the round', 'They ended the round', 'Who ended the round?'], cabo: ['I called Cabo', 'They called Cabo', 'Who called Cabo?'], uno: ['I went out', 'They went out', 'Who went out?'], reign: ['I went out first', 'They went out first', 'Who went out first?'] };
 const closeWords = o => CLOSE[o.game] || ['I went out first', 'They went out first', 'Who went out first?'];
-const num = n => `${n}`.replace('-', '−');
+const dollars = n => `${n < 0 ? '−' : ''}$${(Math.abs(n) * 1000).toLocaleString('en-US')}`;
+const num = n => !state?.opts?.cash ? `${n}`.replace('-', '−') : n ? `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US')}k` : '$0';
+const gained = n => state?.opts?.cash ? `+${num(n)}` : signed(n);
+const goalText = o => o.cash ? dollars(o.limit) : o.limit;
 const person = (s, id) => s.players.find(p => p.id === id);
 const called = (s, id) => { const p = person(s, id); return p ? nameOf(s, p) : 'Someone'; };
 let helping = null, fixing = null, pick = null, asked = '', cheered = null, editingEnd = false;
@@ -44,7 +47,7 @@ function pad(d, redraw, minus = true) {
       d.fresh = false;
       if (k === 'back') { if (d.text) d.text = d.text.slice(0, -1); else d.minus = false; }
       else if (k === 'sign') d.minus = !d.minus;
-      else if (d.text.length < 4) d.text = d.text === '0' ? k : d.text + k;
+      else if (d.text.length < (state.opts.cash ? 3 : 4)) d.text = d.text === '0' ? k : d.text + k;
       redraw();
     });
     if (k === 'back') b.setAttribute('aria-label', 'Delete'); if (k === 'sign') b.setAttribute('aria-label', 'Plus or minus');
@@ -64,8 +67,8 @@ const entryText = (s, e) => s.opts.hand ? (e.out ? 'Went out' : `${e.n} left`) :
 function stats(s, p, d) {
   const o = s.opts, box = el('div', null, 'stats');
   const part = (label, value, cls) => { const x = el('div'); x.append(el('span', label), el('b', value, cls)); return x; };
-  const goal = o.end === 'score' ? part(o.reset ? 'Ends past' : 'Ends at', o.limit) : o.end === 'rounds' ? part('Rounds left', Math.max(1, o.rounds - s.rounds.length)) : part('Round', s.round);
-  box.append(part(p.id === s.me ? 'You have' : 'They have', num(p.score)), part(o.hand ? o.places ? 'Cards left' : 'Points left' : p.id === s.me ? 'Your round' : 'Their round', shown(d), 'big'), goal);
+  const goal = o.end === 'score' ? part(o.reset ? 'Ends past' : 'Ends at', o.cash ? o.limit % 1000 ? `$${o.limit}k` : `$${o.limit / 1000}M` : o.limit) : o.end === 'rounds' ? part('Rounds left', Math.max(1, o.rounds - s.rounds.length)) : part('Round', s.round);
+  box.append(part(p.id === s.me ? 'You have' : 'They have', num(p.score)), part(o.hand ? o.places ? 'Cards left' : 'Points left' : p.id === s.me ? 'Your round' : 'Their round', o.cash ? num(Number(d.text)) : shown(d), o.cash ? 'big money' : 'big'), goal);
   return box;
 }
 function drawEntry(box, s, p) {
@@ -79,8 +82,8 @@ function drawEntry(box, s, p) {
   if (o.game === 'rack') return drawRack(box, s, p, mine);
   const d = draftFor(s, p), n = valueOf(d), close = Game.hasCloser(o), words = closeWords(o)[mine ? 0 : 1], taken = close && s.players.find(x => x.entry?.out);
   const redraw = () => render(), send = out => act('score', { id: p.id, n: n ?? 0, out });
-  const go = button(n === null ? o.places ? 'Type your cards left' : 'Type the points' : o.hand ? `Send ${num(n)}` : `Add ${num(n)}`, () => send(d.out), 'gold go'); go.disabled = n === null;
-  const parts = [stats(s, p, d), pad(d, redraw, !o.hand)];
+  const go = button(n === null ? o.places ? 'Type your cards left' : 'Type the points' : o.hand ? `Send ${num(n)}` : o.cash ? `Add ${dollars(n)}` : `Add ${num(n)}`, () => send(d.out), 'gold go'); go.disabled = n === null;
+  const parts = [stats(s, p, d), o.cash && el('p', 'In thousands: $225,000 is 225', 'hint how'), pad(d, redraw, !o.hand && !o.cash)];
   if (close && !taken && o.hand) parts.push(go, button(words, () => send(true), 'link'));
   else if (close && !taken) parts.push(button(words, () => { d.out = !d.out; redraw(); }, 'tick', d.out), go);
   else { d.out = false; parts.push(go); }
@@ -114,7 +117,7 @@ function ladder(s) {
   const o = s.opts, over = s.phase === 'over', ul = $('ladder');
   ul.replaceChildren(...[...s.players].sort(byPlace).map(p => {
     const li = el('li', null, `${p.lead ? 'lead ' : ''}${p.id === s.me ? 'me' : ''}`), top = el('div', null, 'top');
-    top.append(el('span', p.place, 'rank'), el('b', nameOf(s, p)), el('span', [!p.online && 'Offline', !over && p.gain != null && signed(p.gain)].filter(Boolean).join(', '), 'sub'), el('span', num(p.score), 'pts')); li.append(top);
+    top.append(el('span', p.place, 'rank'), el('b', nameOf(s, p)), el('span', [!p.online && 'Offline', !over && p.gain != null && gained(p.gain)].filter(Boolean).join(', '), 'sub'), el('span', num(p.score), 'pts')); li.append(top);
     if (o.end === 'score' && !over) { const bar = el('div', null, 'rate'), i = el('i'); i.style.width = `${Math.max(0, Math.min(100, p.score / o.limit * 100))}%`; bar.append(i); li.append(bar); }
     return li;
   }));
@@ -133,7 +136,7 @@ function headline(s) {
   if (p = note('collected')) return [`${nameOf(s, p)} went out`, `That's worth ${plural(p.gain, 'point')}.`];
   const got = s.players.filter(x => x.gain != null); if (!got.length) return ['Round over', ''];
   const top = Math[s.low ? 'min' : 'max'](...got.map(x => x.gain)), who = got.filter(x => x.gain === top);
-  return [`Best round: ${who.length > 3 ? `${who.length} people` : list(who.map(x => nameOf(s, x)))}`, `${plural(top, 'point').replace('-', '−')}${who.length > 1 ? ' each' : ''}.`];
+  return [`Best round: ${who.length > 3 ? `${who.length} people` : list(who.map(x => nameOf(s, x)))}`, `${s.opts.cash ? dollars(top) : plural(top, 'point').replace('-', '−')}${who.length > 1 ? ' each' : ''}.`];
 }
 const wild = r => ({ 11: 'Jacks', 12: 'Queens', 13: 'Kings' })[Math.min(13, r + 2)] || `${r + 2}s`;
 
@@ -193,7 +196,7 @@ function render() {
   if ($('sheet').open) drawSheet();
   if ($('fix').open) { if (s.rounds[fixing.round] && (s.host === s.me || s.rounds[fixing.round].entries[s.me])) drawFix(); else $('fix').close(); }
   if ($('helper').open) { const p = person(s, helping); if (s.phase === 'play' && p?.playing && canActFor(s, p)) drawHelper(); else $('helper').close(); }
-  const more = drawShell(s, { title: s.phase === 'over' ? s.title : `${s.title}, round ${s.round}`, undo: s.canUndo, sheet: s.rounds.length > 0, rules: !!s.opts });
+  const more = drawShell(s, { title: s.title, sub: s.phase === 'over' ? '' : `Round ${s.round}`, undo: s.canUndo, sheet: s.rounds.length > 0, rules: !!s.opts });
   $('title').classList.toggle('long', $('title').textContent.length > 20);
   $('openPick').hidden = s.host !== s.me || s.phase !== 'lobby'; $('openPick').textContent = s.opts ? 'Change game' : 'Pick a game'; $('change').hidden = s.host !== s.me;
   if (s.phase === 'lobby') {
@@ -228,7 +231,7 @@ function drawSetup() {
   seg('endPick', [['score', 'At a score'], ['rounds', 'After some rounds'], ['stop', 'When we stop']], o.end, v => { o.end = v; });
   $('limitRow').hidden = o.end !== 'score'; $('roundsRow').hidden = o.end !== 'rounds';
   const n = Number($(o.end === 'rounds' ? 'rounds' : 'limit').value) || 0, wins = `${o.low ? 'Lowest' : 'Highest'} score wins.`;
-  $('endText').textContent = o.end === 'score' ? `Finish the round when someone ${o.reset && o.low ? 'passes' : 'hits'} ${n}. ${wins}` : o.end === 'rounds' ? `Play ${plural(n, 'round')}. ${wins}` : `Tap End the game now after any round. ${wins}`;
+  $('endText').textContent = o.end === 'score' ? `Finish the round when someone ${o.reset && o.low ? 'passes' : 'hits'} ${goalText({ ...o, limit: n })}. ${wins}` : o.end === 'rounds' ? `Play ${plural(n, 'round')}. ${wins}` : `Tap End the game now after any round. ${wins}`;
   const house = editingEnd ? [] : [
     'double' in base && o.low && ['double', 'Double for going out', "If you go out and don't have the lowest score, yours doubles"],
     'bonus' in base && ['bonus', 'Bonus Rack-O', 'The winner earns 50 to 400 more for a run, like 14, 15, 16'],
@@ -241,10 +244,10 @@ function drawSetup() {
   $('unoText').hidden = !hand; $('unoText').textContent = o.game === 'reign' ? o.low ? 'Everyone scores the number of cards left in their hand.' : 'Type your cards left, and the app gives out the 3, 2 and 1 points.' : o.low ? 'Everyone keeps the points left in their own hand.' : "Whoever goes out gets the points left in everyone's hands.";
   fill($('house'), house.map(([k, title, about]) => { const b = button(null, () => { o[k] = !o[k]; drawSetup(); }, 'toggle'), t = el('span'); t.append(el('b', title), el('small', about)); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!o[k]); b.append(t, el('i')); return b; }));
 }
-for (const [id, step] of [['limit', 10], ['rounds', 1]]) {
+for (const [id, step] of [['limit', 0], ['rounds', 1]]) {
   const box = $(id);
   box.oninput = () => { box.value = box.value.replace(/\D/g, ''); drawSetup(); };
-  for (const [side, by] of [['Less', -step], ['More', step]]) $(id + side).onclick = () => { box.value = Math.max(1, Math.min(id === 'limit' ? 9999 : 99, (Number(box.value) || 0) === 1 && by > 1 ? by : (Number(box.value) || 0) + by)); drawSetup(); };
+  for (const [side, way] of [['Less', -1], ['More', 1]]) $(id + side).onclick = () => { const by = way * (step || (pick.cash ? 100 : 10)); box.value = Math.max(1, Math.min(id === 'limit' ? 9999 : 99, (Number(box.value) || 0) === 1 && by > 1 ? by : (Number(box.value) || 0) + by)); drawSetup(); };
 }
 $('setupForm').onsubmit = e => {
   e.preventDefault();
@@ -258,6 +261,8 @@ $('openRules').onclick = () => { drawRules(); openPanel('rules'); };
 const MARKS = { doubled: '×2', wrong: 'Wrong call', right: 'Good call', reset: 'Reset', collected: 'Out', placed: 'Out' };
 function drawSheet() {
   const s = state;
+  $('sheetNote').textContent = `${s.opts.cash ? 'Scores are in thousands of dollars. ' : ''}Gold is the best score that round. Tap a round to fix a score.`;
+  const num = n => `${n}`.replace('-', '−');   // plain thousands, so six columns of money fit
   sheetGrid('', s.players.map(p => ({ name: nameOf(s, p), me: p.id === s.me, total: num(p.score), lead: p.lead })), [
     // Someone who joined late starts with points.
     ...(s.players.some(p => p.start) ? [{ label: 'Start', cells: s.players.map(p => p.start ? { text: num(p.start) } : { text: '·', mark: 'dim' }) }] : []),
@@ -284,7 +289,7 @@ function drawFix() {
   }
   if (d) {
     const show = el('div', null, 'stats one'), x = el('div'); x.append(el('span', `${fixing.id === s.me ? 'Your' : `${called(s, fixing.id)}'s`} ${s.opts.places ? 'cards left' : s.opts.hand ? 'points left' : 'points'}`), el('b', shown(d), 'big')); show.append(x);
-    const keys = pad(d, drawFix, !s.opts.hand);
+    const keys = pad(d, drawFix, !s.opts.hand && !s.opts.cash);
     const n = valueOf(d), go = button('Save', () => { if (act('fix', { round: fixing.round, id: fixing.id, n }) || (!room && link?.open)) $('fix').close(); }, 'gold go'); go.disabled = n === null;
     parts.push(show, keys, go);
   }
@@ -309,6 +314,7 @@ const SCORING = {
   nertz: ['Get 1 point for each card you played in the middle.', 'Lose 2 for each card left in your Nertz pile.', 'Your score for a round can be below zero.'],
   rack: ['Got Rack-O? Score 75.', 'Everyone else gets 5 for each card in order, starting at the slot marked 5. Stop at the first card that\'s out of order.'],
   reign: ['When someone runs out of cards, everyone else counts the cards still in their hand.', 'The app gives out the points: 3 for going out first, 2 for the fewest cards left, and 1 for the next fewest.', 'Tied for second? You each get 2, and nobody gets 1. Tied for third? You each get 1.'],
+  cover: ['When all the cards have been played, add up every card in your stack. Gold and silver count too.', 'Making piles of $100,000 is a quick way to count.', 'Type it without the last three zeros, so $225,000 is 225.'],
   other: ['Type in the points you got this round. Use +/− for points below zero.'],
 };
 function drawRules() {
