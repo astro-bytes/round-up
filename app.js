@@ -261,7 +261,7 @@ $('openRules').onclick = () => { drawRules(); openPanel('rules'); };
 const MARKS = { doubled: '×2', wrong: 'Wrong call', right: 'Good call', reset: 'Reset', collected: 'Out', placed: 'Out' };
 function drawSheet() {
   const s = state;
-  $('sheetNote').textContent = `${s.opts.cash ? 'Scores are in thousands of dollars. ' : ''}Gold is the best score that round. Tap a round to fix a score.`;
+  $('sheetNote').textContent = `${s.opts.cash ? 'Scores are in thousands of dollars. ' : ''}Tap a round to fix a score.`;
   const num = n => `${n}`.replace('-', '−');   // plain thousands, so six columns of money fit
   sheetGrid('', s.players.map(p => ({ name: nameOf(s, p), me: p.id === s.me, total: num(p.score), lead: p.lead })), [
     // Someone who joined late starts with points.

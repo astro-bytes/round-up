@@ -108,10 +108,9 @@
         <button class="gold">Join game</button>
       </div>
     </form>
-    <form id="createForm" class="box">
-      <h2 style="margin-top:0">Or start a new game</h2>
-      <p style="margin:0">You'll be the host and pick what you're playing next. You can play too. The game runs on this phone, so keep this page open.</p>
-      <button style="margin-top:16px">Create game</button>
+    <form id="createForm">
+      <button>Create game</button>
+      <p class="tip">Hosting? Keep this page open while you play.</p>
     </form>
     <div class="links"><button class="link openHelp">How to host and play</button><button id="openHistory" class="link" hidden>Past games</button></div>
     <details class="about">
@@ -131,7 +130,7 @@
   <section id="history" hidden>
     <div class="bar"><button id="closeHistory" aria-label="Close past games">✕</button><h1>Past games</h1></div>
     <div id="pastList"></div>
-    <p style="margin-top:14px;color:var(--soft)">Saved only on this phone, in this browser. Up to 30 games are kept.</p>
+    <p style="margin-top:14px;color:var(--soft)">Saved only on this phone.</p>
   </section>
 
   <header id="bar" hidden>
@@ -143,7 +142,7 @@
   <section id="lobby" hidden>
     <div id="invite" class="box">
       <div id="qr"></div>
-      <div><p>To join, scan this or go to <b id="addr"></b></p><div id="code"></div></div>
+      <div><p>Scan or go to <b id="addr"></b></p><div id="code"></div></div>
     </div>
     <div class="row"><button id="share">Share invite</button><button id="start" class="gold">Start game</button></div>
     <p id="setupLine"></p>
@@ -173,7 +172,6 @@
     <form id="addForm" hidden>
       <label for="addName">Add someone without a phone</label>
       <div class="row"><input id="addName" maxlength="16" autocomplete="off" placeholder="Their name"><button>Add</button></div>
-      <p style="margin-top:8px">You'll add points for them on this phone.</p>
     </form>
     <button id="done" class="gold" hidden>Done</button>
     <div class="links">
