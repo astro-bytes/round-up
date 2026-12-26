@@ -75,6 +75,7 @@ function drawEntry(box, s, p) {
     c.append(el('h2', entryText(s, p.entry)), el('p', left.length ? waitingLine(s) : 'Everyone is in.'));
     return fill(box, [c]);
   }
+  if (o.game === 'rack') return drawRack(box, s, p, mine);
   const d = draftFor(s, p), n = valueOf(d), close = Game.hasCloser(o), words = closeWords(o)[mine ? 0 : 1], taken = close && s.players.find(x => x.entry?.out);
   const redraw = () => render(), send = out => act('score', { id: p.id, n: n ?? 0, out });
   const go = button(n === null ? 'Type the points' : o.collect ? `Send ${num(n)}` : `Add ${num(n)}`, () => send(d.out), 'gold go'); go.disabled = n === null;
@@ -83,6 +84,20 @@ function drawEntry(box, s, p) {
   else if (close && !taken) parts.push(button(words, () => { d.out = !d.out; redraw(); }, 'tick', d.out), go);
   else { d.out = false; parts.push(go); }
   fill(box, parts);
+}
+
+// Rack-O: say how many cards were in order, and the app works out the points.
+const RUNS = [['None', 0], ['3', 50], ['4', 100], ['5', 200], ['6+', 400]];
+function drawRack(box, s, p, mine) {
+  const o = s.opts, d = draftFor(s, p), n = valueOf(d), pick = v => { d.text = `${v}`; d.minus = d.fresh = false; render(); }, won = s.players.some(x => x.entry?.n >= 75);
+  if (won) d.rack = false;
+  const grid = (cls, items) => { const g = el('div', null, `pad ${cls}`); for (const [text, v] of items) g.append(button(text, () => pick(v), '', n === v)); return g; };
+  const go = button(n === null ? 'Tap how many cards' : d.rack || n >= 75 ? `Add ${n}` : `Add ${n} for ${plural(n / 5, 'card')}`, () => act('score', { id: p.id, n: n ?? 0, out: false }), 'gold go'); go.disabled = n === null;
+  const flip = text => button(text, () => { d.rack = !d.rack; d.text = d.rack ? '75' : ''; d.minus = d.fresh = false; render(); }, 'link');
+  fill(box, d.rack
+    ? [stats(s, p, d), el('p', `${mine ? 'Your' : 'Their'} longest run`, 'hint how'), grid('five', RUNS.map(([t, v]) => [t, 75 + v])), go, flip(`${mine ? 'I' : 'They'} didn't get Rack-O`)]
+    : [stats(s, p, d), el('p', 'How many cards in order?', 'hint how'), grid('five', Array.from({ length: 9 }, (_, i) => [`${i + 1}`, (i + 1) * 5])), go,
+      !won && (o.bonus ? flip(`${mine ? 'I' : 'They'} got Rack-O!`) : button(`${mine ? 'I' : 'They'} got Rack-O: add 75`, () => act('score', { id: p.id, n: 75, out: false }), 'link'))]);
 }
 
 function drawHelper() {
@@ -213,6 +228,7 @@ function drawSetup() {
   $('endText').textContent = o.end === 'score' ? `Finish the round when someone ${o.reset && o.low ? 'passes' : 'hits'} ${n}. ${wins}` : o.end === 'rounds' ? `Play ${plural(n, 'round')}. ${wins}` : `Tap End the game now after any round. ${wins}`;
   const house = editingEnd ? [] : [
     'double' in base && o.low && ['double', 'Double for going out', "If you go out and don't have the lowest score, yours doubles"],
+    'bonus' in base && ['bonus', 'Bonus Rack-O', 'The winner earns 50 to 400 more for a run, like 14, 15, 16'],
     'reset' in base && o.low && o.end === 'score' && ['reset', `Exactly ${n} drops to ${Math.floor(n / 2)}`, 'Once for each player'],
   ].filter(Boolean);
   $('callRow').hidden = editingEnd || !('call' in base) || !o.low;
@@ -287,6 +303,7 @@ const SCORING = {
   uno: ['Count the cards left in your hand.', 'Number cards are worth their number.', 'Skip, Reverse and Draw Two are 20 each.', 'Wild cards are 50 each.'],
   flip7: ['Add up your number cards. If you have ×2, double them, then add any plus cards.', 'Seven different numbers earn 15 more.', 'If you bust, type 0.'],
   nertz: ['Get 1 point for each card you played in the middle.', 'Lose 2 for each card left in your Nertz pile.', 'Your score for a round can be below zero.'],
+  rack: ['Got Rack-O? Score 75.', 'Everyone else gets 5 for each card in order, starting at the slot marked 5. Stop at the first card that\'s out of order.'],
   other: ['Type in the points you got this round. Use +/− for points below zero.'],
 };
 function drawRules() {
@@ -294,6 +311,7 @@ function drawRules() {
   const bullets = lines => { const ul = el('ul'); ul.append(...lines.map(t => el('li', t))); r.out.push(ul); };
   r.title(`Scoring ${o.name}`); bullets(SCORING[o.game]);
   if (o.collect) r.para("Whoever goes out gets the points from everyone else's hands.");
+  if (o.bonus) r.para('Bonus Rack-O: whoever gets Rack-O earns more for their longest run of numbers in a row. 3 cards earn 50, 4 earn 100, 5 earn 200, and 6 or more earn 400.');
   if (o.double) r.para(`If you end the round and someone ties or beats you, your points double. Scores of zero or less don't.`);
   if (o.call) r.para(`If you call Cabo and have the lowest cards, or tie for it, you score 0. If you don't, add ${o.call} to your cards.`);
   if (o.reset) r.para(`Land on exactly ${o.limit} and you drop to ${Math.floor(o.limit / 2)}. That works once for each player.`);

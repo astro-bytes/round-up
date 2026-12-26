@@ -1,4 +1,4 @@
-const VERSION = '3, Dec 24, 2026';   // set when publishing
+const VERSION = '4, Dec 25, 2026';   // set when publishing
 // Rules and scoring. This runs on the host's phone, which is the only copy of the game that counts.
 const Game = (() => {
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', LEAST = 2, MAX_PLAYERS = 12, BIGGEST = 9999;
@@ -12,6 +12,7 @@ const GAMES = {
   uno: { name: 'Uno', low: false, end: 'score', limit: 500, rounds: 5 },
   flip7: { name: 'Flip 7', low: false, end: 'score', limit: 200, rounds: 5 },
   nertz: { name: 'Nertz', low: false, end: 'score', limit: 100, rounds: 5 },
+  rack: { name: 'Rack-O', low: false, end: 'score', limit: 500, rounds: 5, bonus: false },
   other: { name: '', low: true, end: 'score', limit: 100, rounds: 5, double: false },
 };
 
@@ -29,6 +30,7 @@ function cleanRules(o) {
     double: 'double' in base && low && o.double === true,
     call: 'call' in base && low && [5, 10].includes(o.call) ? o.call : 0,
     reset: 'reset' in base && low && end === 'score' && o.reset === true,
+    bonus: 'bonus' in base && o.bonus === true,   // Bonus Rack-O: extra for a run
     collect: o.game === 'uno' && !low,   // whoever goes out gets the points left in everyone's hands
   };
 }
