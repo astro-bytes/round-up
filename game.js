@@ -1,4 +1,4 @@
-const VERSION = '4, Dec 25, 2026';   // set when publishing
+const VERSION = '5, Dec 25, 2026';   // set when publishing
 // Rules and scoring. This runs on the host's phone, which is the only copy of the game that counts.
 const Game = (() => {
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', LEAST = 2, MAX_PLAYERS = 12, BIGGEST = 9999;
@@ -13,6 +13,7 @@ const GAMES = {
   flip7: { name: 'Flip 7', low: false, end: 'score', limit: 200, rounds: 5 },
   nertz: { name: 'Nertz', low: false, end: 'score', limit: 100, rounds: 5 },
   rack: { name: 'Rack-O', low: false, end: 'score', limit: 500, rounds: 5, bonus: false },
+  reign: { name: 'Reign of Dragoness', low: false, end: 'rounds', limit: 15, rounds: 5 },
   other: { name: '', low: true, end: 'score', limit: 100, rounds: 5, double: false },
 };
 
@@ -31,11 +32,11 @@ function cleanRules(o) {
     call: 'call' in base && low && [5, 10].includes(o.call) ? o.call : 0,
     reset: 'reset' in base && low && end === 'score' && o.reset === true,
     bonus: 'bonus' in base && o.bonus === true,   // Bonus Rack-O: extra for a run
-    collect: o.game === 'uno' && !low,   // whoever goes out gets the points left in everyone's hands
+    collect: o.game === 'uno' && !low, places: o.game === 'reign' && !low, hand: !low && ['uno', 'reign'].includes(o.game),   // whoever goes out gets the points left in everyone's hands
   };
 }
 const usual = game => cleanRules({ game, ...GAMES[game] });
-const hasCloser = o => !!(o.double || o.call || o.collect);
+const hasCloser = o => !!(o.double || o.call || o.hand);
 
 // Someone who joins late starts level with last place, so joining late is never an advantage.
 const lateStart = room => room.rounds.length ? Math[room.opts.low ? 'max' : 'min'](...room.players.map(p => scoreOf(room, p))) : 0;
@@ -69,8 +70,16 @@ const closerOf = entries => Object.keys(entries).find(id => entries[id].out) || 
 // What each person scores for a round, and why it isn't just what they typed.
 function pointsFor(o, entries) {
   const ids = Object.keys(entries), out = closerOf(entries), points = {}, notes = {};
-  for (const id of ids) points[id] = o.collect ? 0 : entries[id].n;
+  for (const id of ids) points[id] = o.hand ? 0 : entries[id].n;
   if (out && o.collect) { points[out] = sum(ids.map(id => id === out ? 0 : entries[id].n)); notes[out] = 'collected'; }
+  // Reign of Dragoness: 3 for going out, then 2 for the fewest cards left and 1 for the next fewest.
+  // Everyone tied for second gets 2, and then nobody gets 1.
+  if (out && o.places) {
+    const left = ids.filter(id => id !== out), counts = [...new Set(left.map(id => entries[id].n))].sort((a, b) => a - b), at = n => left.filter(id => entries[id].n === n), second = at(counts[0]);
+    points[out] = 3; notes[out] = 'placed';
+    for (const id of second) points[id] = 2;
+    if (second.length === 1) for (const id of at(counts[1])) points[id] = 1;
+  }
   const mine = out && entries[out].n, others = ids.filter(id => id !== out).map(id => entries[id].n);
   // Skyjo: a tie counts as not being lowest, and only a score above zero doubles.
   if (out && o.double && mine > 0 && others.some(n => n <= mine)) { points[out] = mine * 2; notes[out] = 'doubled'; }
@@ -131,7 +140,7 @@ function checkEnding(body) {
 const ending = (body, was) => ({ end: body.end, limit: goodNumber(body.limit, 1, BIGGEST) ? body.limit : was.limit, rounds: goodNumber(body.rounds, 1, 99) ? body.rounds : was.rounds });
 function goodScore(room, n) {
   need(goodNumber(n, -BIGGEST, BIGGEST), 'Type the points first.');
-  need(!room.opts.collect || n >= 0, "Points left in your hand can't be below zero.");
+  need(!room.opts.hand || n >= 0, "What's left in your hand can't be below zero.");
 }
 
 const actions = {
@@ -158,7 +167,7 @@ const actions = {
     need(room.phase === 'play', "This round can't be changed now.");
     need(inRound(room).includes(p), "You're in from the next round.");
     need(!room.pending[p.id], 'That was already sent. Undo it to change it.');
-    const out = hasCloser(room.opts) && body.out === true, n = out && room.opts.collect ? 0 : body.n, other = closerOf(room.pending);
+    const out = hasCloser(room.opts) && body.out === true, n = out && room.opts.hand ? 0 : body.n, other = closerOf(room.pending);
     goodScore(room, n);
     need(!out || !other, `${room.players.find(x => x.id === other)?.name} already said that. Only one person can.`);
     room.pending[p.id] = { n, out };
@@ -168,8 +177,8 @@ const actions = {
   // When everyone's points are in but nobody said they ended the round.
   closer(room, me, body) {
     need(room.phase === 'play' && everyoneSent(room) && hasCloser(room.opts), 'Wait for everyone first.');
-    if (body.id) { need(room.pending[body.id], 'Pick who ended the round.'); need(!room.opts.collect || room.pending[body.id].n === 0, 'They still had points left. Have them tap Undo.'); room.pending[body.id].out = true; }
-    else { need(!room.opts.collect, 'Pick who went out.'); room.nobody = true; }
+    if (body.id) { need(room.pending[body.id], 'Pick who ended the round.'); need(!room.opts.hand || room.pending[body.id].n === 0, 'They still had cards left. Have them tap Undo.'); room.pending[body.id].out = true; }
+    else { need(!room.opts.hand, 'Pick who went out.'); room.nobody = true; }
     finishRound(room);
   },
   next(room) { need(room.phase === 'between', 'The next round has already started.'); room.phase = 'play'; },
@@ -195,13 +204,13 @@ const actions = {
     const r = room.rounds[body.round];
     need(r, "That round isn't on the sheet.");
     if ('closer' in body) {
-      hostOnly(room, me); need(hasCloser(room.opts) && (body.closer ? r.entries[body.closer] : !room.opts.collect), 'Pick who ended the round.');
+      hostOnly(room, me); need(hasCloser(room.opts) && (body.closer ? r.entries[body.closer] : !room.opts.hand), 'Pick who ended the round.');
       for (const id in r.entries) r.entries[id].out = id === body.closer;
-      if (room.opts.collect) r.entries[body.closer].n = 0;
+      if (room.opts.hand) r.entries[body.closer].n = 0;
     } else {
       if (body.id !== me.id) hostOnly(room, me);
       need(r.entries[body.id], "They weren't in that round."); goodScore(room, body.n);
-      need(!room.opts.collect || !r.entries[body.id].out || body.n === 0, 'They went out, so they had no points left.');
+      need(!room.opts.hand || !r.entries[body.id].out || body.n === 0, 'They went out, so they had nothing left.');
       r.entries[body.id].n = body.n;
     }
     recount(room);

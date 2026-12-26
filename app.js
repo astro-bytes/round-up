@@ -9,7 +9,7 @@ const APP = {
 const endsLine = o => o.end === 'score' ? `Ends when someone ${o.reset ? 'passes' : 'reaches'} ${o.limit}.` : o.end === 'rounds' ? `Ends after ${plural(o.rounds, 'round')}.` : 'Ends when you decide.';
 const houseLine = o => (o.double ? ' Going out can double your score.' : '') + (o.call ? ` A wrong Cabo call adds ${o.call}.` : '');
 // What someone taps if they're the one who ended the round.
-const CLOSE = { skyjo: ['I ended the round', 'They ended the round', 'Who ended the round?'], cabo: ['I called Cabo', 'They called Cabo', 'Who called Cabo?'], uno: ['I went out', 'They went out', 'Who went out?'] };
+const CLOSE = { skyjo: ['I ended the round', 'They ended the round', 'Who ended the round?'], cabo: ['I called Cabo', 'They called Cabo', 'Who called Cabo?'], uno: ['I went out', 'They went out', 'Who went out?'], reign: ['I went out first', 'They went out first', 'Who went out first?'] };
 const closeWords = o => CLOSE[o.game] || ['I went out first', 'They went out first', 'Who went out first?'];
 const num = n => `${n}`.replace('-', '−');
 const person = (s, id) => s.players.find(p => p.id === id);
@@ -58,13 +58,13 @@ function draftFor(s, p) {
 }
 const waiting = s => s.players.filter(p => p.playing && !p.entry);
 function waitingLine(s) { const left = waiting(s); return left.length > 3 ? `Waiting for ${left.length} people.` : `Waiting for ${list(left.map(p => nameOf(s, p) === 'You' ? 'you' : p.name))}.`; }
-const entryText = (s, e) => s.opts.collect ? (e.out ? 'Went out' : `${e.n} left`) : `Added ${num(e.n)}`;
+const entryText = (s, e) => s.opts.hand ? (e.out ? 'Went out' : `${e.n} left`) : `Added ${num(e.n)}`;
 
 function stats(s, p, d) {
   const o = s.opts, box = el('div', null, 'stats');
   const part = (label, value, cls) => { const x = el('div'); x.append(el('span', label), el('b', value, cls)); return x; };
   const goal = o.end === 'score' ? part(o.reset ? 'Ends past' : 'Ends at', o.limit) : o.end === 'rounds' ? part('Rounds left', Math.max(1, o.rounds - s.rounds.length)) : part('Round', s.round);
-  box.append(part(p.id === s.me ? 'You have' : 'They have', num(p.score)), part(o.collect ? 'Points left' : p.id === s.me ? 'Your round' : 'Their round', shown(d), 'big'), goal);
+  box.append(part(p.id === s.me ? 'You have' : 'They have', num(p.score)), part(o.hand ? o.places ? 'Cards left' : 'Points left' : p.id === s.me ? 'Your round' : 'Their round', shown(d), 'big'), goal);
   return box;
 }
 function drawEntry(box, s, p) {
@@ -78,9 +78,9 @@ function drawEntry(box, s, p) {
   if (o.game === 'rack') return drawRack(box, s, p, mine);
   const d = draftFor(s, p), n = valueOf(d), close = Game.hasCloser(o), words = closeWords(o)[mine ? 0 : 1], taken = close && s.players.find(x => x.entry?.out);
   const redraw = () => render(), send = out => act('score', { id: p.id, n: n ?? 0, out });
-  const go = button(n === null ? 'Type the points' : o.collect ? `Send ${num(n)}` : `Add ${num(n)}`, () => send(d.out), 'gold go'); go.disabled = n === null;
-  const parts = [stats(s, p, d), pad(d, redraw, !o.collect)];
-  if (close && !taken && o.collect) parts.push(go, button(words, () => send(true), 'link'));
+  const go = button(n === null ? o.places ? 'Type your cards left' : 'Type the points' : o.hand ? `Send ${num(n)}` : `Add ${num(n)}`, () => send(d.out), 'gold go'); go.disabled = n === null;
+  const parts = [stats(s, p, d), pad(d, redraw, !o.hand)];
+  if (close && !taken && o.hand) parts.push(go, button(words, () => send(true), 'link'));
   else if (close && !taken) parts.push(button(words, () => { d.out = !d.out; redraw(); }, 'tick', d.out), go);
   else { d.out = false; parts.push(go); }
   fill(box, parts);
@@ -128,6 +128,7 @@ function headline(s) {
   if (p = note('reset')) return [`${nameOf(s, p)} hit exactly ${s.opts.limit}!`, `That drops ${p.id === s.me ? 'you' : 'them'} to ${num(p.score)}.`];
   if (p = note('wrong')) return [`Wrong call! ${nameOf(s, p)} got ${s.opts.call} extra`, "Someone else's cards were lower."];
   if (p = note('right')) return [`Good call! ${nameOf(s, p)} scored 0`, `${nameOf(s, p)} had the lowest cards.`];
+  if (p = note('placed')) { const w = n => s.players.filter(x => x !== p && x.gain === n).map(x => x.id === s.me ? 'you' : x.name), cap = t => t[0].toUpperCase() + t.slice(1), say = (n, who) => who.length ? `${cap(list(who))} ${who.length > 1 || who[0] === 'you' ? 'get' : 'gets'} ${n}.` : ''; return [`${nameOf(s, p)} went out first: 3 points`, [say(2, w(2)), say(1, w(1))].filter(Boolean).join(' ')]; }
   if (p = note('collected')) return [`${nameOf(s, p)} went out`, `That's worth ${plural(p.gain, 'point')}.`];
   const got = s.players.filter(x => x.gain != null); if (!got.length) return ['Round over', ''];
   const top = Math[s.low ? 'min' : 'max'](...got.map(x => x.gain)), who = got.filter(x => x.gain === top);
@@ -143,7 +144,7 @@ function drawGame(s, me) {
   $('ask').hidden = !s.askCloser;
   if (s.askCloser) {
     $('askTitle').textContent = closeWords(o)[2];
-    fill($('askPick'), [...s.players.filter(p => p.entry).map(p => button(nameOf(s, p), () => act('closer', { id: p.id }))), !o.collect && button('Nobody', () => act('closer', {}))]);
+    fill($('askPick'), [...s.players.filter(p => p.entry).map(p => button(nameOf(s, p), () => act('closer', { id: p.id }))), !o.hand && button('Nobody', () => act('closer', {}))]);
   }
   $('news').hidden = !between; if (between) { const [a, b] = headline(s); $('newsTitle').textContent = a; $('newsText').textContent = b; $('newsText').hidden = !b; }
   $('winner').hidden = !over;
@@ -170,7 +171,7 @@ function drawPlayers(s) {
   list.className = editing ? 'edit' : s.players.length > 8 ? 'many' : '';
   list.replaceChildren(...s.players.map((p, i) => {
     const li = el('li', null, `p${p.id === s.me ? ' me' : ''}${play && !editing && p.entry ? ' done' : ''}`), who = el('div', null, 'who');
-    const notes = lobby || editing ? [p.id === s.host && 'Host', p.noPhone && 'No phone'] : [!p.playing ? 'Next round' : p.entry ? entryText(s, p.entry) + (p.entry.out && !s.opts.collect ? ', ended it' : '') : 'Adding'];
+    const notes = lobby || editing ? [p.id === s.host && 'Host', p.noPhone && 'No phone'] : [!p.playing ? 'Next round' : p.entry ? entryText(s, p.entry) + (p.entry.out && !s.opts.hand ? ', ended it' : '') : 'Adding'];
     if (!p.online) notes.push('Offline');
     who.append(el('span', nameOf(s, p), 'n')); const note = notes.filter(Boolean).join(', '); if (note) who.append(el('small', note)); li.append(who);
     if (editing) editButtons(li, s, p, i, s.players.length);
@@ -192,6 +193,7 @@ function render() {
   if ($('fix').open) { if (s.rounds[fixing.round] && (s.host === s.me || s.rounds[fixing.round].entries[s.me])) drawFix(); else $('fix').close(); }
   if ($('helper').open) { const p = person(s, helping); if (s.phase === 'play' && p?.playing && canActFor(s, p)) drawHelper(); else $('helper').close(); }
   const more = drawShell(s, { title: s.phase === 'over' ? s.title : `${s.title}, round ${s.round}`, undo: s.canUndo, sheet: s.rounds.length > 0, rules: !!s.opts });
+  $('title').classList.toggle('long', $('title').textContent.length > 20);
   $('openPick').hidden = s.host !== s.me || s.phase !== 'lobby'; $('openPick').textContent = s.opts ? 'Change game' : 'Pick a game'; $('change').hidden = s.host !== s.me;
   if (s.phase === 'lobby') {
     $('openSetup').hidden = s.host !== s.me || !s.opts; $('start').disabled = !s.opts || s.players.length < APP.least;
@@ -233,8 +235,9 @@ function drawSetup() {
   ].filter(Boolean);
   $('callRow').hidden = editingEnd || !('call' in base) || !o.low;
   seg('callPick', [[10, '10 extra'], [5, '5 extra'], [0, "Don't count it"]], o.call || 0, v => { o.call = v; });
-  $('houseTitle').hidden = !house.length && !(o.game === 'uno' && !editingEnd);
-  $('unoText').hidden = o.game !== 'uno' || editingEnd; $('unoText').textContent = o.low ? 'Everyone keeps the points left in their own hand.' : "Whoever goes out gets the points left in everyone's hands.";
+  const hand = ['uno', 'reign'].includes(o.game) && !editingEnd;
+  $('houseTitle').hidden = !house.length && !hand;
+  $('unoText').hidden = !hand; $('unoText').textContent = o.game === 'reign' ? o.low ? 'Everyone scores the number of cards left in their hand.' : 'Type your cards left, and the app gives out the 3, 2 and 1 points.' : o.low ? 'Everyone keeps the points left in their own hand.' : "Whoever goes out gets the points left in everyone's hands.";
   fill($('house'), house.map(([k, title, about]) => { const b = button(null, () => { o[k] = !o[k]; drawSetup(); }, 'toggle'), t = el('span'); t.append(el('b', title), el('small', about)); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!o[k]); b.append(t, el('i')); return b; }));
 }
 for (const [id, step] of [['limit', 10], ['rounds', 1]]) {
@@ -251,7 +254,7 @@ $('setupForm').onsubmit = e => {
 // ---- Score sheet ----
 $('openSheet').onclick = () => { openPanel('sheet'); drawSheet(); };   // open first, so names can be measured
 $('openRules').onclick = () => { drawRules(); openPanel('rules'); };
-const MARKS = { doubled: '×2', wrong: 'Wrong call', right: 'Good call', reset: 'Reset', collected: 'Out' };
+const MARKS = { doubled: '×2', wrong: 'Wrong call', right: 'Good call', reset: 'Reset', collected: 'Out', placed: 'Out' };
 function drawSheet() {
   const s = state;
   sheetGrid('', s.players.map(p => ({ name: nameOf(s, p), me: p.id === s.me, total: num(p.score), lead: p.lead })), [
@@ -279,15 +282,15 @@ function drawFix() {
     parts.push(grid);
   }
   if (d) {
-    const show = el('div', null, 'stats one'), x = el('div'); x.append(el('span', fixing.id === s.me ? 'Your points' : `${called(s, fixing.id)}'s points`), el('b', shown(d), 'big')); show.append(x);
-    const keys = pad(d, drawFix, !s.opts.collect);
+    const show = el('div', null, 'stats one'), x = el('div'); x.append(el('span', `${fixing.id === s.me ? 'Your' : `${called(s, fixing.id)}'s`} ${s.opts.places ? 'cards left' : s.opts.hand ? 'points left' : 'points'}`), el('b', shown(d), 'big')); show.append(x);
+    const keys = pad(d, drawFix, !s.opts.hand);
     const n = valueOf(d), go = button('Save', () => { if (act('fix', { round: fixing.round, id: fixing.id, n }) || (!room && link?.open)) $('fix').close(); }, 'gold go'); go.disabled = n === null;
     parts.push(show, keys, go);
   }
   if (close && host && !d) {
     parts.push(el('p', closeWords(s.opts)[2], 'ask')); const grid = el('div', null, 'who2');
     for (const p of here) grid.append(button(nameOf(s, p), () => act('fix', { round: fixing.round, closer: p.id }), '', p === out));
-    if (!s.opts.collect) grid.append(button('Nobody', () => act('fix', { round: fixing.round, closer: null }), '', !out));
+    if (!s.opts.hand) grid.append(button('Nobody', () => act('fix', { round: fixing.round, closer: null }), '', !out));
     parts.push(grid);
   }
   fill($('fixForm'), parts);
@@ -304,6 +307,7 @@ const SCORING = {
   flip7: ['Add up your number cards. If you have ×2, double them, then add any plus cards.', 'Seven different numbers earn 15 more.', 'If you bust, type 0.'],
   nertz: ['Get 1 point for each card you played in the middle.', 'Lose 2 for each card left in your Nertz pile.', 'Your score for a round can be below zero.'],
   rack: ['Got Rack-O? Score 75.', 'Everyone else gets 5 for each card in order, starting at the slot marked 5. Stop at the first card that\'s out of order.'],
+  reign: ['When someone runs out of cards, everyone else counts the cards still in their hand.', 'The app gives out the points: 3 for going out first, 2 for the fewest cards left, and 1 for the next fewest.', 'Tied for second? You each get 2, and nobody gets 1. Tied for third? You each get 1.'],
   other: ['Type in the points you got this round. Use +/− for points below zero.'],
 };
 function drawRules() {
