@@ -2,6 +2,7 @@
 "use strict";
 const APP = {
   key: 'roundup', name: 'Round Up', least: 2, ordered: true,
+  note: "An unofficial scorekeeper, not affiliated with the makers of any game.",
   invite: 'Keep score with us on Round Up!',
   lastStep: 'Play your game. After each round, type in your points.',
   describe: o => o ? `${o.name}: ${o.low ? 'lowest' : 'highest'} score wins. ${endsLine(o)}${houseLine(o)}` : 'The host is picking a game.',
@@ -173,7 +174,7 @@ function drawPlayers(s) {
     const li = el('li', null, `p${p.id === s.me ? ' me' : ''}${play && !editing && p.entry ? ' done' : ''}`), who = el('div', null, 'who');
     const notes = lobby || editing ? [p.id === s.host && 'Host', p.noPhone && 'No phone'] : [!p.playing ? 'Next round' : p.entry ? entryText(s, p.entry) + (p.entry.out && !s.opts.hand ? ', ended it' : '') : 'Adding'];
     if (!p.online) notes.push('Offline');
-    who.append(el('span', nameOf(s, p), 'n')); const note = notes.filter(Boolean).join(', '); if (note) who.append(el('small', note)); li.append(who);
+    who.append(el('span', nameOf(s, p), 'n')); const note = notes.filter(Boolean).join(', '); if (note) who.append(el('small', note)); li.append(who); li.dataset.face = p.id;
     if (editing) editButtons(li, s, p, i, s.players.length);
     else if (play) {
       li.append(el('b', num(p.score)));
