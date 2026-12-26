@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Round Up">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../game-kit/v1/style.css">
 <style>
 :root{--main:#4f5a12;--deep:#353d08;--gold:#ffe05c;--ink:#22280a;--soft:#e9eebf}
 .stats{margin-bottom:8px}
@@ -174,7 +174,7 @@
   <section id="table" hidden>
     <div class="listHead"><h2 id="listTitle">Players</h2><span id="tally"></span></div>
     <ol id="players"></ol>
-    <p id="editHint" style="margin-top:10px" hidden>Use the arrows to match where people are sitting.</p>
+    <p id="editHint" style="margin-top:10px" hidden></p>
 
     <form id="addForm" hidden>
       <label for="addName">Add someone without a phone</label>
@@ -263,11 +263,11 @@
 </dialog>
 <div id="err" role="alert" hidden></div>
 
-<script src="qrcode.js"></script>
-<script src="peerjs.min.js"></script>
+<script src="../game-kit/v1/qrcode.js"></script>
+<script src="../game-kit/v1/peerjs.min.js"></script>
 <script src="game.js"></script>
 <script>document.getElementById('version').textContent = VERSION;</script>
-<script src="core.js"></script>
+<script src="../game-kit/v1/core.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
