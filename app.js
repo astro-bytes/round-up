@@ -272,8 +272,10 @@ function drawSheet() {
     }),
   ]);
   // Tap a round's number to fix it.
-  const rows = [...$('sheetTable').querySelectorAll('tr')].slice(-s.rounds.length);
-  rows.forEach((tr, i) => { if (s.host !== s.me && !s.rounds[i].entries[s.me]) return; const th = tr.firstElementChild, b = button(i + 1, () => openFix(i), 'roundNo'); b.setAttribute('aria-label', `Fix round ${i + 1}`); th.replaceChildren(b); tr.onclick = () => openFix(i); });
+  const late = s.players.some(p => p.start) ? 1 : 0;
+  $('sheetTable').querySelectorAll('[data-row]').forEach(tr => {
+    const i = tr.dataset.row - late; if (i < 0) return;
+    if (s.host !== s.me && !s.rounds[i].entries[s.me]) return; const th = tr.firstElementChild, b = button(i + 1, () => openFix(i), 'roundNo'); b.setAttribute('aria-label', `Fix round ${i + 1}`); th.replaceChildren(b); tr.onclick = () => openFix(i); });
 }
 function openFix(round) { fixing = { round, id: null, d: null }; if (state.host !== state.me) pickFix(state.me); drawFix(); openPanel('fix'); }
 function pickFix(id) { const n = state.rounds[fixing.round].entries[id].n; fixing.id = id; fixing.d = { text: `${Math.abs(n)}`, minus: n < 0, fresh: true }; }
